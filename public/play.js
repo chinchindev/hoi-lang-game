@@ -83,7 +83,22 @@ $('chipRow').querySelectorAll('[data-chip]').forEach((btn) => {
 });
 
 $('btnClearBets').addEventListener('click', () => socket.emit('bauCua:clearBets'));
+$('btnRebet').addEventListener('click', () => socket.emit('bauCua:rebet'));
 $('btnGift').addEventListener('click', () => socket.emit('bauCua:requestGift'));
+
+$('reactionBar').querySelectorAll('[data-rx]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (navigator.vibrate) navigator.vibrate(10);
+    socket.emit('player:react', { emoji: btn.dataset.rx });
+  });
+});
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 $('btnSwitchTeam').addEventListener('click', () => socket.emit('keoCo:switchTeam'));
 
@@ -124,7 +139,10 @@ function renderBauCuaPad(state, me) {
   const myBets = bc.bets[me.id] || {};
   const canBet = bc.phase === 'betting';
 
-  $('btnClearBets').classList.toggle('hidden', !canBet);
+  const hasCurrentBets = Object.values(myBets).some((v) => v > 0);
+  const canRebet = canBet && !hasCurrentBets && Array.isArray(bc.lastBetIds) && bc.lastBetIds.includes(me.id);
+  $('btnRebet').classList.toggle('hidden', !canRebet);
+  $('btnClearBets').classList.toggle('hidden', !canBet || !hasCurrentBets);
   $('btnGift').classList.toggle('hidden', me.coins >= 100 || !canBet);
 
   if (bc.phase === 'betting') {
@@ -213,7 +231,7 @@ function renderDoVuiPad(state, me) {
       $('dvAnswerPad').innerHTML = dv.question.options
         .map(
           (opt, idx) =>
-            `<button type="button" class="btn btn-gold" data-opt="${idx}">${letters[idx]}. ${opt}</button>`
+            `<button type="button" class="btn btn-gold" data-opt="${idx}">${letters[idx]}. ${escapeHtml(opt)}</button>`
         )
         .join('');
       $('dvAnswerPad').querySelectorAll('[data-opt]').forEach((btn) => {

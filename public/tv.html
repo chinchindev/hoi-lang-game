@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <canvas id="fxCanvas"></canvas>
+  <div id="reactionLayer"></div>
   <div class="tv-shell">
     <header class="tv-topbar">
       <div class="tv-brand">
@@ -140,7 +142,13 @@
 
         <div class="rope-track">
           <div class="rope-center-line"></div>
-          <div id="kcFlag" class="rope-flag">🚩</div>
+          <div id="kcFlag" class="rope-pullers">
+            <span class="puller-icon">🏃‍♂️🔴</span>
+            <span style="font-size: 1.5rem; letter-spacing: -2px;">━━━━</span>
+            <span style="font-size: 2.3rem;">🚩</span>
+            <span style="font-size: 1.5rem; letter-spacing: -2px;">━━━━</span>
+            <span class="puller-icon">🔵🏃‍♀️</span>
+          </div>
         </div>
         <div id="kcWinnerBanner" style="text-align: center; font-size: 1.8rem; font-weight: 900; color: var(--gold-bright); margin-top: 18px;"></div>
       </div>
@@ -161,6 +169,7 @@
           </div>
         </div>
 
+        <div id="dvSvgBox" class="dv-svg-box hidden"></div>
         <div id="dvPrompt" class="dv-prompt">Bấm "Bắt Đầu" trên TV để mở câu hỏi đầu tiên!</div>
         <div id="dvHint" style="text-align: center; color: var(--gold-bright); font-size: 1.1rem; margin-bottom: 14px;"></div>
         <div id="dvBuzzBanner" style="text-align: center; font-size: 1.35rem; font-weight: 800; min-height: 36px; margin-bottom: 12px;"></div>

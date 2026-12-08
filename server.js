@@ -7,6 +7,7 @@ const { QUESTIONS } = require('./questions');
 
 const BAU_CUA_FACES = ['bau', 'cua', 'tom', 'ca', 'ga', 'nai'];
 const AVATARS = ['🦊', '🐸', '🐯', '🐰', '🐼', '🐷', '🐮', '🐵', '🦁', '🐔'];
+const ALLOWED_REACTIONS = ['😂', '👏', '🔥', '😭', '🧧'];
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -91,6 +92,7 @@ function createAppServer() {
       bauCua: {
         phase: 'betting',
         bets: {},
+        lastBets: {},
         dice: ['bau', 'cua', 'tom'],
         results: []
       },
@@ -131,9 +133,22 @@ function createAppServer() {
 
   function serializeRoom(room, includeAnswer = false) {
     const bauCuaTotals = { bau: 0, cua: 0, tom: 0, ca: 0, ga: 0, nai: 0 };
-    for (const betMap of Object.values(room.bauCua.bets)) {
+    const bauCuaBetters = { bau: [], cua: [], tom: [], ca: [], ga: [], nai: [] };
+    for (const [pid, betMap] of Object.entries(room.bauCua.bets)) {
+      const player = room.players.get(pid);
       for (const face of BAU_CUA_FACES) {
-        bauCuaTotals[face] += betMap[face] || 0;
+        const amt = betMap[face] || 0;
+        if (amt > 0) {
+          bauCuaTotals[face] += amt;
+          if (player) {
+            bauCuaBetters[face].push({
+              id: pid,
+              name: player.name,
+              avatar: player.avatar,
+              amount: amt
+            });
+          }
+        }
       }
     }
 
@@ -149,7 +164,9 @@ function createAppServer() {
       bauCua: {
         phase: room.bauCua.phase,
         totals: bauCuaTotals,
+        betters: bauCuaBetters,
         bets: room.bauCua.bets,
+        lastBetIds: Object.keys(room.bauCua.lastBets),
         dice: room.bauCua.dice,
         results: room.bauCua.results
       },
@@ -170,6 +187,7 @@ function createAppServer() {
           ? {
               type: q.type,
               category: q.category,
+              svg: q.svg || null,
               prompt: q.prompt,
               hint: q.hint,
               options: q.options,
@@ -520,6 +538,10 @@ function createAppServer() {
       const room = getHostRoom();
       if (!room || room.mode !== 'bau-cua' || room.bauCua.phase !== 'betting') return;
       clearRoomTimers(room);
+      for (const [pid, betMap] of Object.entries(room.bauCua.bets)) {
+        const hasAny = Object.values(betMap).some((v) => v > 0);
+        if (hasAny) room.bauCua.lastBets[pid] = { ...betMap };
+      }
       room.bauCua.phase = 'shaking';
       broadcastRoom(room);
       room.timers.roundTimer = setTimeout(() => {
@@ -527,6 +549,44 @@ function createAppServer() {
           settleBauCua(room);
         }
       }, 2200);
+    });
+
+    socket.on('bauCua:rebet', (_payload, ack) => {
+      const ctx = getPlayerCtx();
+      if (!ctx) return;
+      const { room, player } = ctx;
+      if (room.mode !== 'bau-cua' || room.bauCua.phase !== 'betting') return;
+      const prev = room.bauCua.lastBets[player.id];
+      if (!prev) return;
+      if (room.bauCua.bets[player.id] && Object.values(room.bauCua.bets[player.id]).some((v) => v > 0)) {
+        if (typeof ack === 'function') ack({ ok: false, error: 'Bạn đã đặt ván này rồi!' });
+        return;
+      }
+      let needed = 0;
+      for (const amt of Object.values(prev)) needed += amt || 0;
+      if (needed <= 0 || player.coins < needed) {
+        if (typeof ack === 'function') ack({ ok: false, error: 'Không đủ xu để đặt lại!' });
+        return;
+      }
+      player.coins -= needed;
+      room.bauCua.bets[player.id] = { ...prev };
+      broadcastRoom(room);
+      if (typeof ack === 'function') ack({ ok: true });
+    });
+
+    socket.on('player:react', ({ emoji }) => {
+      const ctx = getPlayerCtx();
+      if (!ctx) return;
+      const { room, player } = ctx;
+      if (!ALLOWED_REACTIONS.includes(emoji)) return;
+      const now = Date.now();
+      if (now - (player.lastReactAt || 0) < 350) return;
+      player.lastReactAt = now;
+      io.to(`room:${room.code}`).emit('tv:reaction', {
+        playerName: player.name,
+        avatar: player.avatar,
+        emoji
+      });
     });
 
     socket.on('bauCua:nextRound', () => {

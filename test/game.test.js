@@ -79,6 +79,20 @@ test('Hoi Lang multiplayer server supports room, QR, Bau Cua, Keo Co, and Do Vui
     const bcResult = await bcResultPromise;
     assert.equal(bcResult.bauCua.dice.length, 3);
     assert.equal(bcResult.bauCua.results.length, 1);
+    assert.equal(bcResult.bauCua.betters.bau.length, 1);
+
+    // Next round + Rebet + Live Reaction
+    const bcNext = waitForState(host, (s) => s.mode === 'bau-cua' && s.bauCua.phase === 'betting');
+    host.emit('bauCua:nextRound');
+    await bcNext;
+
+    const rebetAck = await emitAck(p1, 'bauCua:rebet', null);
+    assert.equal(rebetAck.ok, true);
+
+    const rxPromise = new Promise((resolve) => host.once('tv:reaction', resolve));
+    p2.emit('player:react', { emoji: '🧧' });
+    const rx = await rxPromise;
+    assert.equal(rx.emoji, '🧧');
 
     // 4. Keo Co flow
     const kcReady = waitForState(host, (s) => s.mode === 'keo-co' && s.keoCo.phase === 'ready');

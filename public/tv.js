@@ -97,6 +97,77 @@ function createNewRoom() {
 
 socket.on('connect', initHostRoom);
 socket.on('room:state', renderState);
+socket.on('tv:reaction', spawnReaction);
+
+// === FIREWORKS ===
+const fxCanvas = $('fxCanvas');
+const fxCtx = fxCanvas.getContext('2d');
+let particles = [];
+let fxAnimId = null;
+
+function resizeFx() {
+  fxCanvas.width = window.innerWidth;
+  fxCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeFx);
+resizeFx();
+
+function launchFireworks(bursts = 4) {
+  const colors = ['#ffd86b', '#ff4d4d', '#5cf09d', '#4fc3f7', '#ff80ab', '#ffffff'];
+  for (let b = 0; b < bursts; b++) {
+    setTimeout(() => {
+      const cx = (0.2 + Math.random() * 0.6) * fxCanvas.width;
+      const cy = (0.15 + Math.random() * 0.4) * fxCanvas.height;
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      for (let i = 0; i < 36; i++) {
+        const angle = (Math.PI * 2 * i) / 36 + Math.random() * 0.2;
+        const speed = 2.5 + Math.random() * 5.5;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color
+        });
+      }
+      if (!fxAnimId) stepFireworks();
+    }, b * 240);
+  }
+}
+
+function stepFireworks() {
+  fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+  particles = particles.filter((p) => p.alpha > 0.03);
+  for (const p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.09;
+    p.alpha *= 0.965;
+    fxCtx.globalAlpha = p.alpha;
+    fxCtx.fillStyle = p.color;
+    fxCtx.beginPath();
+    fxCtx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+    fxCtx.fill();
+  }
+  fxCtx.globalAlpha = 1;
+  if (particles.length) {
+    fxAnimId = requestAnimationFrame(stepFireworks);
+  } else {
+    fxAnimId = null;
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+  }
+}
+
+function spawnReaction({ playerName, avatar, emoji }) {
+  const layer = $('reactionLayer');
+  const el = document.createElement('div');
+  el.className = 'reaction-bubble';
+  el.style.left = `${8 + Math.random() * 76}%`;
+  el.innerHTML = `<span class="rx-emoji">${emoji}</span><span>${avatar || ''} ${escapeHtml(playerName)}</span>`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
 
 function renderPlayersChips(players, container) {
   if (!players.length) {
@@ -143,7 +214,10 @@ function renderState(state) {
 function renderBauCua(state) {
   const bc = state.bauCua;
   if (prevBcPhase !== bc.phase) {
-    if (bc.phase === 'result') window.SFX.win();
+    if (bc.phase === 'result') {
+      window.SFX.win();
+      if (bc.results.some((r) => r.net > 0)) launchFireworks(3);
+    }
     prevBcPhase = bc.phase;
   }
 
@@ -172,11 +246,16 @@ function renderBauCua(state) {
     .map(([key, meta]) => {
       const isWinner = bc.phase === 'result' && winCounts[key] > 0;
       const total = bc.totals[key] || 0;
+      const betters = (bc.betters && bc.betters[key]) || [];
+      const bettersHtml = betters
+        .map((b) => `<span class="bc-better-tag">${b.avatar} ${escapeHtml(b.name)}: ${b.amount}</span>`)
+        .join('');
       return `
         <div class="bc-cell ${isWinner ? 'winner' : ''}">
           <div class="face-emoji">${meta.emoji}</div>
           <div class="face-name">${meta.name} ${isWinner ? `×${winCounts[key]}` : ''}</div>
           <div class="face-bet">${total} Xu</div>
+          <div class="bc-betters">${bettersHtml}</div>
         </div>
       `;
     })
@@ -203,7 +282,10 @@ function renderBauCua(state) {
 function renderKeoCo(state) {
   const kc = state.keoCo;
   if (prevKcPhase !== kc.phase) {
-    if (kc.phase === 'result') window.SFX.win();
+    if (kc.phase === 'result') {
+      window.SFX.win();
+      if (kc.winner === 'red' || kc.winner === 'blue') launchFireworks(5);
+    }
     prevKcPhase = kc.phase;
   }
 
@@ -218,8 +300,9 @@ function renderKeoCo(state) {
   $('kcRedPulls').textContent = kc.redPulls;
   $('kcBluePulls').textContent = kc.bluePulls;
 
-  const pct = 50 + kc.ropePos * 0.44;
+  const pct = 50 + kc.ropePos * 0.36;
   $('kcFlag').style.left = `${pct}%`;
+  $('kcFlag').classList.toggle('active', kc.phase === 'pulling');
 
   if (kc.phase === 'ready') {
     $('kcTimerBadge').textContent = '⏱ 20s';
@@ -246,8 +329,12 @@ function renderDoVui(state) {
   const dv = state.doVui;
   if (prevDvPhase !== dv.phase) {
     if (dv.phase === 'buzzed') window.SFX.buzz();
-    if (dv.phase === 'answer' && dv.lastOutcome?.correct) window.SFX.win();
+    if (dv.phase === 'answer' && dv.lastOutcome?.correct) {
+      window.SFX.win();
+      launchFireworks(3);
+    }
     if (dv.phase === 'answer' && !dv.lastOutcome?.correct) window.SFX.lose();
+    if (dv.phase === 'finished') launchFireworks(5);
     prevDvPhase = dv.phase;
   }
 
@@ -258,18 +345,29 @@ function renderDoVui(state) {
 
   if (dv.phase === 'idle') {
     $('dvCategory').textContent = 'Đuổi Hình Bắt Chữ & Đố Vui';
+    $('dvSvgBox').classList.add('hidden');
+    $('dvSvgBox').innerHTML = '';
     $('dvPrompt').textContent = 'Bấm "Bắt Đầu" để lên câu hỏi đầu tiên!';
     $('dvHint').textContent = '';
     $('dvBuzzBanner').textContent = '';
     $('dvOptions').innerHTML = '';
   } else if (dv.phase === 'finished') {
     $('dvCategory').textContent = 'Hoàn Thành';
+    $('dvSvgBox').classList.add('hidden');
+    $('dvSvgBox').innerHTML = '';
     $('dvPrompt').textContent = '🎊 Hết bộ 10 câu hỏi! Bấm "Bắt Đầu" để chơi bộ mới!';
     $('dvHint').textContent = '';
     $('dvBuzzBanner').textContent = '';
     $('dvOptions').innerHTML = '';
   } else if (dv.question) {
     $('dvCategory').textContent = dv.question.category;
+    if (dv.question.svg) {
+      $('dvSvgBox').innerHTML = dv.question.svg;
+      $('dvSvgBox').classList.remove('hidden');
+    } else {
+      $('dvSvgBox').classList.add('hidden');
+      $('dvSvgBox').innerHTML = '';
+    }
     $('dvPrompt').textContent = dv.question.prompt;
     $('dvHint').textContent = `💡 Gợi ý: ${dv.question.hint}`;
 
