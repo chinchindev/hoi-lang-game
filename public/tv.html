@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Màn Hình TV — Hội Làng Gia Đình</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="tv-shell">
+    <header class="tv-topbar">
+      <div class="tv-brand">
+        <span style="font-size: 2rem;">🏮</span>
+        <div>
+          <h1>Hội Làng Gia Đình</h1>
+          <div style="font-size: 0.9rem; color: var(--text-muted);">TV làm màn hình chung • Điện thoại quét QR làm tay cầm</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div class="room-pill">
+          <span>MÃ PHÒNG:</span>
+          <span id="roomCode" class="code">----</span>
+        </div>
+        <button id="btnMute" class="btn btn-outline">🔊 Âm thanh</button>
+        <button id="btnLobby" class="btn btn-outline hidden">🏠 Đổi trò khác</button>
+      </div>
+    </header>
+
+    <!-- LOBBY VIEW -->
+    <section id="viewLobby" class="lobby-grid">
+      <div class="card qr-box">
+        <h2 style="margin-top: 0; color: var(--gold-bright);">Quét QR để vào chơi</h2>
+        <img id="qrImg" alt="QR Code" />
+        <p style="color: var(--text-muted); font-size: 0.92rem; word-break: break-all;">
+          Hoặc mở trên điện thoại:<br>
+          <strong id="joinUrlText" style="color: var(--text-light);"></strong>
+        </p>
+        <div style="margin-top: 14px; text-align: left;">
+          <div style="font-weight: 700; color: var(--gold-bright);">Thành viên trong phòng (<span id="playerCount">0</span>):</div>
+          <div id="lobbyPlayers" class="player-chips"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top: 0; color: var(--gold-bright);">Chọn Trò Chơi Dân Gian</h2>
+        <p style="color: var(--text-muted); margin-top: 4px;">Cả nhà quét mã QR vào đủ rồi thì bấm chọn trò chơi bên dưới nhé!</p>
+        <div class="game-cards">
+          <div class="game-card">
+            <div>
+              <div class="icon">🎲</div>
+              <h3>Bầu Cua Tôm Cá</h3>
+              <p style="color: var(--text-muted); font-size: 0.95rem;">
+                TV lắc bát mở thưởng, điện thoại cả nhà chọn linh vật đặt xu vui vẻ & đua top giàu nhất!
+              </p>
+            </div>
+            <button class="btn btn-gold" data-mode="bau-cua">Chơi Bầu Cua</button>
+          </div>
+
+          <div class="game-card">
+            <div>
+              <div class="icon">🪢</div>
+              <h3>Kéo Co Hội Làng</h3>
+              <p style="color: var(--text-muted); font-size: 0.95rem;">
+                Chia 2 đội Đỏ - Xanh! Điện thoại biến thành nút "KÉO!!!" — ai bấm nhanh hơn đội đó thắng!
+              </p>
+            </div>
+            <button class="btn btn-red" data-mode="keo-co">Chơi Kéo Co</button>
+          </div>
+
+          <div class="game-card">
+            <div>
+              <div class="icon">🔔</div>
+              <h3>Đuổi Hình Bắt Chữ</h3>
+              <p style="color: var(--text-muted); font-size: 0.95rem;">
+                TV hiện hình emoji & câu đố dân gian, điện thoại bấm chuông giành quyền trả lời nhanh!
+              </p>
+            </div>
+            <button class="btn btn-green" data-mode="do-vui">Chơi Đố Vui</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BẦU CUA VIEW -->
+    <section id="viewBauCua" class="hidden">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h2 style="margin: 0; color: var(--gold-bright);">🎲 Sòng Bầu Cua Gia Đình</h2>
+            <div id="bcStatusText" style="color: var(--text-muted); margin-top: 4px;">Cả nhà đang chọn linh vật trên điện thoại...</div>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button id="btnBcRoll" class="btn btn-gold">🥣 Lắc & Mở Bát!</button>
+            <button id="btnBcNext" class="btn btn-green hidden">🔄 Ván Mới</button>
+          </div>
+        </div>
+
+        <div id="bcDiceTray" class="dice-tray"></div>
+        <div id="bcBoard" class="bc-board"></div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+          <div>
+            <h3 style="margin: 0 0 8px; color: var(--gold-bright);">Kết quả ván này</h3>
+            <div id="bcResults" class="scoreboard-list"></div>
+          </div>
+          <div>
+            <h3 style="margin: 0 0 8px; color: var(--gold-bright);">Bảng xếp hạng Xu</h3>
+            <div id="bcLeaderboard" class="scoreboard-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KÉO CO VIEW -->
+    <section id="viewKeoCo" class="hidden">
+      <div class="card kc-arena">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <h2 style="margin: 0; color: var(--gold-bright);">🪢 Kéo Co Hội Làng</h2>
+            <div id="kcStatusText" style="color: var(--text-muted); margin-top: 4px;">Người chơi có thể bấm "Đổi đội" trên điện thoại trước khi bắt đầu</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span id="kcTimerBadge" class="badge" style="font-size: 1.2rem;">⏱ 20s</span>
+            <button id="btnKcStart" class="btn btn-gold">🏁 Bắt Đầu Kéo!</button>
+            <button id="btnKcReset" class="btn btn-outline hidden">🔄 Đấu Lại</button>
+          </div>
+        </div>
+
+        <div class="kc-teams">
+          <div class="kc-team-box kc-team-red">
+            <h3 style="margin: 0;">🔴 ĐỘI ĐỎ (<span id="kcRedPulls">0</span> nhịp)</h3>
+            <div id="kcRedPlayers" class="player-chips"></div>
+          </div>
+          <div class="kc-team-box kc-team-blue">
+            <h3 style="margin: 0;">🔵 ĐỘI XANH (<span id="kcBluePulls">0</span> nhịp)</h3>
+            <div id="kcBluePlayers" class="player-chips" style="justify-content: flex-end;"></div>
+          </div>
+        </div>
+
+        <div class="rope-track">
+          <div class="rope-center-line"></div>
+          <div id="kcFlag" class="rope-flag">🚩</div>
+        </div>
+        <div id="kcWinnerBanner" style="text-align: center; font-size: 1.8rem; font-weight: 900; color: var(--gold-bright); margin-top: 18px;"></div>
+      </div>
+    </section>
+
+    <!-- ĐUỔI HÌNH BẮT CHỮ & ĐỐ VUI VIEW -->
+    <section id="viewDoVui" class="hidden">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span id="dvCategory" class="badge">Đuổi Hình Bắt Chữ</span>
+            <span id="dvProgress" style="color: var(--text-muted); font-weight: 700;">Câu 0/10</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span id="dvTimerBadge" class="badge" style="font-size: 1.15rem;">⏱ 25s</span>
+            <button id="btnDvStart" class="btn btn-gold">▶️ Bắt Đầu</button>
+            <button id="btnDvNext" class="btn btn-green hidden">➡️ Câu Tiếp Theo</button>
+          </div>
+        </div>
+
+        <div id="dvPrompt" class="dv-prompt">Bấm "Bắt Đầu" trên TV để mở câu hỏi đầu tiên!</div>
+        <div id="dvHint" style="text-align: center; color: var(--gold-bright); font-size: 1.1rem; margin-bottom: 14px;"></div>
+        <div id="dvBuzzBanner" style="text-align: center; font-size: 1.35rem; font-weight: 800; min-height: 36px; margin-bottom: 12px;"></div>
+        <div id="dvOptions" class="dv-options-tv"></div>
+
+        <div style="margin-top: 20px;">
+          <h3 style="margin: 0 0 8px; color: var(--gold-bright);">🏆 Bảng Điểm Gia Đình</h3>
+          <div id="dvLeaderboard" class="scoreboard-list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/sfx.js"></script>
+  <script src="/tv.js"></script>
+</body>
+</html>

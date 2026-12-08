@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tay Cầm Điện Thoại — Hội Làng Gia Đình</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="phone-shell">
+    <!-- JOIN SCREEN -->
+    <section id="joinScreen" class="card" style="margin-top: 20px;">
+      <div style="text-align: center;">
+        <div style="font-size: 2.5rem;">🎮</div>
+        <h2 style="margin: 6px 0; color: var(--gold-bright);">Kết Nối Tay Cầm</h2>
+        <p style="color: var(--text-muted); margin-top: 0; font-size: 0.95rem;">Nhập mã phòng trên TV và tên của bạn</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 14px;">
+        <div>
+          <label style="font-weight: 700; font-size: 0.9rem;">Mã phòng (4 số trên TV)</label>
+          <input id="inputRoom" class="input-field" inputmode="numeric" maxlength="4" placeholder="VD: 1234" />
+        </div>
+        <div>
+          <label style="font-weight: 700; font-size: 0.9rem;">Tên của bạn</label>
+          <input id="inputName" class="input-field" maxlength="18" placeholder="VD: Bố, Mẹ, Bi, Bống..." />
+        </div>
+        <div>
+          <label style="font-weight: 700; font-size: 0.9rem;">Chọn linh vật đại diện</label>
+          <div id="avatarGrid" class="avatar-grid"></div>
+        </div>
+        <div id="joinError" style="color: #ff8c82; font-weight: 700; min-height: 20px;"></div>
+        <button id="btnJoin" class="btn btn-gold" style="width: 100%; padding: 16px;">Vào Phòng Chơi</button>
+      </div>
+    </section>
+
+    <!-- CONTROLLER SCREEN -->
+    <section id="controllerScreen" class="hidden" style="display: flex; flex-direction: column; flex: 1;">
+      <div class="phone-header">
+        <div>
+          <div id="meBadge" style="font-weight: 800; font-size: 1.05rem;"></div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">Phòng <span id="meRoom"></span></div>
+        </div>
+        <div style="text-align: right;">
+          <div id="meCoins" style="font-weight: 800; color: var(--gold-bright);">1000 Xu</div>
+          <div id="meScore" style="font-size: 0.85rem; color: var(--text-muted);">0 điểm</div>
+        </div>
+      </div>
+
+      <!-- LOBBY -->
+      <div id="padLobby" class="card" style="text-align: center; margin-top: 18px;">
+        <div style="font-size: 3rem;">🏮</div>
+        <h2 style="color: var(--gold-bright); margin-bottom: 6px;">Đã Kết Nối Thành Công!</h2>
+        <p style="color: var(--text-muted); line-height: 1.5;">
+          Nhìn lên màn hình TV để chọn trò chơi nhé.<br>Tay cầm sẽ tự đổi giao diện theo từng trò!
+        </p>
+      </div>
+
+      <!-- BẦU CUA PAD -->
+      <div id="padBauCua" class="hidden">
+        <div id="bcPhoneBanner" class="badge" style="width: 100%; justify-content: center; margin-bottom: 10px;">
+          Chọn mức xu rồi chạm vào linh vật để đặt
+        </div>
+        <div class="chip-row" id="chipRow">
+          <button class="chip-btn active" data-chip="50">50</button>
+          <button class="chip-btn" data-chip="100">100</button>
+          <button class="chip-btn" data-chip="200">200</button>
+          <button class="chip-btn" data-chip="500">500</button>
+        </div>
+        <div id="bcPadGrid" class="bc-pad"></div>
+        <div style="display: flex; gap: 10px; margin-top: 12px;">
+          <button id="btnClearBets" class="btn btn-outline" style="flex: 1;">↩️ Xóa cược</button>
+          <button id="btnGift" class="btn btn-gold hidden" style="flex: 1;">🧧 Xin Lì Xì +500</button>
+        </div>
+      </div>
+
+      <!-- KÉO CO PAD -->
+      <div id="padKeoCo" class="hidden" style="display: flex; flex-direction: column; flex: 1; gap: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span id="kcTeamBadge" class="badge" style="font-size: 1rem;">ĐỘI ĐỎ</span>
+          <button id="btnSwitchTeam" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.9rem;">🔄 Đổi đội</button>
+        </div>
+        <div id="kcPhonePrompt" style="text-align: center; color: var(--text-muted); font-weight: 700;">
+          Chờ TV bấm Bắt Đầu...
+        </div>
+        <button id="btnPull" class="pull-giant-btn btn-red">KÉO!!!</button>
+      </div>
+
+      <!-- ĐUỔI HÌNH BẮT CHỮ PAD -->
+      <div id="padDoVui" class="hidden" style="text-align: center;">
+        <div id="dvPhoneStatus" style="font-size: 1.1rem; font-weight: 700; color: var(--gold-bright); margin-bottom: 10px;">
+          Chờ câu hỏi trên TV...
+        </div>
+        <button id="btnBuzz" class="buzz-giant-btn">🔔<br>BẤM CHUÔNG!</button>
+        <div id="dvAnswerPad" class="answer-pad hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/play.js"></script>
+</body>
+</html>
